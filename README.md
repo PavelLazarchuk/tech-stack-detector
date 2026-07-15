@@ -4,6 +4,8 @@ Paste a URL, get a report of the technologies the site is built with —
 frameworks, libraries, CMS, hosting/CDN, analytics. All detection runs
 server-side (no CORS issues, the browser never touches the target site).
 
+**Live app:** https://tech-stack-detector-rust.vercel.app
+
 ## Stack
 
 - **Next.js 16** (App Router) + **TypeScript 6** + **Tailwind CSS 4**
