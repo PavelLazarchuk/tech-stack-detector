@@ -28,6 +28,30 @@ export interface DetectedTech {
     confidence: number;
     website?: string;
     evidence: Evidence[];
+    vulnCount?: number;
+}
+
+export type VulnSeverity = 'CRITICAL' | 'HIGH' | 'MODERATE' | 'LOW' | 'UNKNOWN';
+
+export interface Vulnerability {
+    id: string;
+    aliases: string[];
+    summary?: string;
+    severity: VulnSeverity;
+    referenceUrl: string;
+}
+
+export interface PackageVulnerabilities {
+    ecosystem: 'npm';
+    packageName: string;
+    displayName: string;
+    version: string;
+    vulns: Vulnerability[];
+}
+
+export interface VulnerabilityReport {
+    packages: PackageVulnerabilities[];
+    failedQueries: number;
 }
 
 export interface RedirectHop {
@@ -72,6 +96,7 @@ export interface AnalysisMeta {
 export interface AnalysisResult {
     technologies: DetectedTech[];
     bundles: ScriptBundleReport[];
+    vulnerabilities: VulnerabilityReport;
     meta: AnalysisMeta;
 }
 

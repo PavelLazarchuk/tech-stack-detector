@@ -4,6 +4,8 @@ import type {
     DetectedTech,
     DetectionLayer,
     ScriptBundleReport,
+    VulnerabilityReport,
+    VulnSeverity,
 } from '@/lib/detect/types';
 
 const LAYER_LABELS: Record<DetectionLayer, string> = {
@@ -45,6 +47,104 @@ function ConfidenceBadge({ confidence }: { confidence: number }) {
     );
 }
 
+const SEVERITY_STYLES: Record<VulnSeverity, string> = {
+    CRITICAL:
+        'border-red-400 bg-red-100 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300',
+    HIGH: 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400',
+    MODERATE:
+        'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-400',
+    LOW: 'border-zinc-300 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400',
+    UNKNOWN:
+        'border-zinc-300 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400',
+};
+
+function SeverityBadge({ severity }: { severity: VulnSeverity }) {
+    return (
+        <span
+            className={`rounded-full border px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLES[severity]}`}
+        >
+            {severity === 'UNKNOWN' ? 'SEVERITY N/A' : severity}
+        </span>
+    );
+}
+
+function VulnerabilitySection({ report }: { report: VulnerabilityReport }) {
+    const vulnerable = report.packages.filter(p => p.vulns.length > 0);
+    const checked = report.packages.length;
+
+    return (
+        <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                Known vulnerabilities · {checked} package{checked === 1 ? '' : 's'} checked via
+                OSV.dev
+            </h2>
+            {report.failedQueries > 0 && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                    {report.failedQueries} lookup{report.failedQueries === 1 ? '' : 's'} failed —
+                    vulnerability coverage may be incomplete.
+                </p>
+            )}
+            {vulnerable.length === 0 ? (
+                <p className="text-sm text-zinc-500">
+                    No known vulnerabilities in the versioned npm package
+                    {checked === 1 ? '' : 's'} we could identify (
+                    {report.packages.map(p => `${p.packageName}@${p.version}`).join(', ')}).
+                </p>
+            ) : (
+                vulnerable.map(pkg => (
+                    <div
+                        key={`${pkg.packageName}@${pkg.version}`}
+                        className="rounded-lg border border-red-300 bg-red-50/50 px-4 py-3 dark:border-red-900 dark:bg-red-950/20"
+                    >
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                            <span className="font-medium">{pkg.displayName}</span>
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                                {pkg.packageName}@{pkg.version}
+                            </span>
+                            <span className="text-xs text-red-700 dark:text-red-400">
+                                {pkg.vulns.length} known advisor
+                                {pkg.vulns.length === 1 ? 'y' : 'ies'}
+                            </span>
+                        </div>
+                        <ul className="mt-2 flex flex-col gap-2">
+                            {pkg.vulns.map(vuln => (
+                                <li key={vuln.id} className="text-xs">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <SeverityBadge severity={vuln.severity} />
+                                        <a
+                                            href={vuln.referenceUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="font-mono text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-400"
+                                        >
+                                            {vuln.id}
+                                        </a>
+                                        {vuln.aliases
+                                            .filter(a => a.startsWith('CVE-'))
+                                            .map(cve => (
+                                                <span
+                                                    key={cve}
+                                                    className="font-mono text-zinc-500 dark:text-zinc-400"
+                                                >
+                                                    {cve}
+                                                </span>
+                                            ))}
+                                    </div>
+                                    {vuln.summary && (
+                                        <p className="mt-1 text-zinc-600 dark:text-zinc-300">
+                                            {vuln.summary}
+                                        </p>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))
+            )}
+        </section>
+    );
+}
+
 function TechCard({ tech }: { tech: DetectedTech }) {
     return (
         <details className="group rounded-lg border border-zinc-200 bg-white transition-colors open:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/50 dark:open:border-zinc-700">
@@ -58,6 +158,14 @@ function TechCard({ tech }: { tech: DetectedTech }) {
                 <span className="text-xs text-zinc-400 dark:text-zinc-500">
                     {tech.categoryName}
                 </span>
+                {tech.vulnCount !== undefined && tech.vulnCount > 0 && (
+                    <span
+                        className="rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400"
+                        title="Known vulnerabilities for this version (OSV.dev)"
+                    >
+                        {tech.vulnCount} vuln{tech.vulnCount === 1 ? '' : 's'}
+                    </span>
+                )}
                 <span className="ml-auto flex items-center gap-2">
                     <ConfidenceBadge confidence={tech.confidence} />
                     <span className="text-zinc-400 transition-transform group-open:rotate-90">
@@ -227,7 +335,7 @@ function BundleSection({ bundles }: { bundles: ScriptBundleReport[] }) {
 }
 
 export function Results({ result }: { result: AnalysisResult }) {
-    const { technologies, bundles, meta } = result;
+    const { technologies, bundles, vulnerabilities, meta } = result;
     const groups = GROUP_ORDER.map(group => ({
         group,
         techs: technologies.filter(t => t.category === group),
@@ -250,6 +358,10 @@ export function Results({ result }: { result: AnalysisResult }) {
                         page — results below are likely incomplete.
                     </p>
                 </div>
+            )}
+
+            {vulnerabilities.packages.length > 0 && (
+                <VulnerabilitySection report={vulnerabilities} />
             )}
 
             {technologies.length === 0 ? (

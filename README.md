@@ -40,7 +40,7 @@ Other scripts: `npm run lint`, `npm run typecheck`, `npm run format`,
    element ids (`__next`, `___gatsby`, `root`), `data-reactroot`,
    `ng-version`, Vue scoped-CSS attributes, `/_next/`, `/_nuxt/`,
    `/wp-content/` asset paths.
-4. **Bundle analysis** (`bundles.ts`, Phase 2) — downloads up to 10 script
+4. **Bundle analysis** (`bundles.ts`) — downloads up to 10 script
    files (≤ 2 MB each) and looks for license banners
    (`/*! lodash v4.17.21 */`), bundler/framework code markers
    (`__webpack_require__`, `__vite__mapDeps`, …) and `sourceMappingURL`.
@@ -50,3 +50,16 @@ Other scripts: `npm run lint`, `npm run typecheck`, `npm run format`,
    100, `implies` are expanded (Next.js → React + Webpack), `excludes`
    applied, and every detection carries its evidence (layer + matched
    pattern + value) shown in the expandable UI section.
+6. **Vulnerability scan** (`osv.ts`) — every detected technology
+   that maps to a known npm package **and** has an exact version is queried
+   against [OSV.dev](https://osv.dev) (`POST /v1/query`, npm ecosystem,
+   no API key). Advisories are shown with severity, CVE aliases and links.
+   Scope and limits:
+    - npm ecosystem only; server software (nginx, PHP, WordPress) is skipped.
+    - Version-dependent: no exact version detected → package not checked.
+    - The display-name → npm-name map in `osv.ts` is curated; unmapped
+      libraries are never queried (precision over recall).
+    - Fails open: OSV outages or the 6 s scan deadline reduce coverage
+      (surfaced as "N lookups failed") but never break the analysis.
+    - This is the only outbound request that goes to a fixed trusted host
+      and therefore intentionally bypasses the SSRF guard.

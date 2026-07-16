@@ -22,6 +22,7 @@ const PROGRESS_STEPS = [
     'Matching 7,500+ signatures…',
     'Downloading JS bundles…',
     'Analyzing source maps…',
+    'Checking known CVEs on OSV.dev…',
 ];
 
 function ProgressSteps() {

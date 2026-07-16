@@ -6,6 +6,7 @@ import { fetchPage } from './fetcher';
 import { runHeuristics } from './heuristics';
 import type { Detection, PageInput } from './matcher';
 import { matchSignatures } from './matcher';
+import { scanVulnerabilities } from './osv';
 import type { SignatureDb } from './signatures';
 import { loadSignatures } from './signatures';
 import { normalizeUrl } from './ssrf';
@@ -237,9 +238,20 @@ export async function runAnalysis(inputUrl: string): Promise<AnalysisResult> {
         .map(m => toDetectedTech(m, db))
         .sort((a, b) => b.confidence - a.confidence || a.name.localeCompare(b.name));
 
+    const vulnerabilities = await scanVulnerabilities(technologies);
+
+    for (const pkg of vulnerabilities.packages) {
+        if (pkg.vulns.length === 0) continue;
+
+        const tech = technologies.find(t => t.name === pkg.displayName);
+
+        if (tech) tech.vulnCount = (tech.vulnCount ?? 0) + pkg.vulns.length;
+    }
+
     return {
         technologies,
         bundles,
+        vulnerabilities,
         meta: {
             inputUrl,
             finalUrl: page.finalUrl,
