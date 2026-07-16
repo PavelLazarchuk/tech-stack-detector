@@ -11,7 +11,8 @@
         "lint": "eslint",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "prepare": "husky"
     },
     "homepage": "https://tech-stack-detector-rust.vercel.app",
     "repository": {
@@ -40,6 +41,7 @@
         "@types/react-dom": "^19.2.3",
         "eslint": "^9.39.5",
         "eslint-config-next": "16.2.10",
+        "husky": "^9.1.7",
         "prettier": "^3.9.5",
         "tailwindcss": "^4.3.2",
         "typescript": "^6.0.3"
